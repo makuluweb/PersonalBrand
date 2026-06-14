@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrandSelf — AI Personal Brand Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #09090F;
+    --surface: #111118;
+    --card: #18181F;
+    --border: #26263A;
+    --accent: #7C5CFC;
+    --accent-soft: #2D1F6E;
+    --accent-glow: rgba(124,92,252,0.18);
+    --gold: #E8B84B;
+    --gold-soft: rgba(232,184,75,0.12);
+    --text: #EEEAF8;
+    --muted: #7A7594;
+    --success: #3DD68C;
+    --danger: #F87171;
+    --radius: 10px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(9,9,15,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-mark {
+    width: 30px; height: 30px; background: var(--accent);
+    border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 15px; flex-shrink: 0;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 17px; letter-spacing: -0.3px; }
+  .header-spacer { flex: 1; }
+  .header-nav { display: flex; gap: 8px; align-items: center; }
+  .nav-btn {
+    padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 13px;
+    font-family: 'Inter', sans-serif; cursor: pointer; transition: all .18s;
+  }
+  .nav-btn:hover { color: var(--text); border-color: var(--muted); }
+  .nav-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  /* ─── LAYOUT ─── */
+  .app-shell { display: flex; min-height: calc(100vh - 56px); }
+
+  .sidebar {
+    width: 200px; flex-shrink: 0;
+    padding: 32px 16px;
+    border-right: 1px solid var(--border);
+    position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto;
+  }
+
+  .step-nav { display: flex; flex-direction: column; gap: 3px; }
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 8px;
+    cursor: pointer; transition: all .18s;
+    font-size: 13px; color: var(--muted);
+    border: 1px solid transparent; user-select: none;
+  }
+  .step-item:hover { color: var(--text); }
+  .step-item.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+  .step-item.done { color: var(--success); }
+  .step-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+
+  .content-area {
+    flex: 1; padding: 48px 56px;
+    max-width: 780px; min-width: 0;
+  }
+
+  /* ─── PROGRESS ─── */
+  .progress-bar { height: 2px; background: var(--border); border-radius: 1px; margin-bottom: 40px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width .5s ease; }
+
+  /* ─── STEP HEADER ─── */
+  .step-eyebrow { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .step-title { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; line-height: 1.08; letter-spacing: -0.8px; margin-bottom: 14px; }
+  .step-desc { font-size: 15px; color: var(--muted); line-height: 1.65; margin-bottom: 36px; max-width: 500px; }
+
+  /* ─── INPUTS ─── */
+  label.field-label {
+    display: block; font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  .field-group { margin-bottom: 20px; }
+  input.field, textarea.field {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px 16px;
+    color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px;
+    outline: none; transition: border-color .18s; resize: vertical;
+  }
+  input.field:focus, textarea.field:focus { border-color: var(--accent); }
+  input.field::placeholder, textarea.field::placeholder { color: var(--muted); }
+  input.field[type="password"] { letter-spacing: 2px; }
+
+  /* ─── CHIPS ─── */
+  .chip-hint { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .chips-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .chip {
+    padding: 8px 16px; border-radius: 100px;
+    border: 1px solid var(--border); background: var(--card);
+    color: var(--muted); font-size: 13px; cursor: pointer;
+    transition: all .18s; user-select: none; font-family: 'Inter', sans-serif;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  /* ─── BUTTONS ─── */
+  .actions { display: flex; gap: 12px; margin-top: 36px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 28px; border-radius: 8px; border: none;
+    font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all .18s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #9175FF; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,92,252,0.35); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-gold { background: var(--gold); color: #1A1200; font-weight: 600; }
+  .btn-gold:hover:not(:disabled) { background: #F5CC6A; transform: translateY(-1px); }
+  .btn-gold:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sm { padding: 8px 16px; font-size: 13px; }
+
+  /* ─── LOADING ─── */
+  .ai-loading {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 100px 40px; gap: 20px; text-align: center;
+  }
+  .pulse-ring {
+    width: 68px; height: 68px; border-radius: 50%;
+    border: 2px solid var(--accent); animation: pulse 1.6s ease-in-out infinite;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.12);opacity:.55} }
+  .loading-title { font-family: 'Syne', sans-serif; font-size: 20px; }
+  .loading-sub { font-size: 13px; color: var(--muted); }
+
+  /* ─── BRAND RESULT ─── */
+  .brand-result { animation: fadeUp .5s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+  .brand-statement-card {
+    background: linear-gradient(135deg, #1C1244 0%, var(--card) 100%);
+    border: 1px solid var(--accent); border-radius: 16px;
+    padding: 36px; margin-bottom: 24px; position: relative; overflow: hidden;
+  }
+  .brand-statement-card::before {
+    content: '\201C'; position: absolute; top: -16px; left: 22px;
+    font-size: 100px; color: var(--accent); opacity: .15;
+    font-family: Georgia, serif; line-height: 1;
+  }
+  .brand-statement-text {
+    font-family: 'Syne', sans-serif; font-size: 21px; font-weight: 600;
+    line-height: 1.6; letter-spacing: -.2px; position: relative; z-index: 1;
+  }
+  .copy-row { display: flex; gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
+
+  .brand-pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .pillar-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .pillar-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .pillar-text { font-size: 14px; line-height: 1.55; }
+
+  .headlines-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .headlines-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+  .headline-opt {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 14px; font-size: 14px; cursor: pointer; transition: all .18s;
+    margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .headline-opt:hover { border-color: var(--gold); color: var(--gold); }
+  .headline-opt:last-child { margin-bottom: 0; }
+
+  .keywords-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; align-items: center; }
+  .kw-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .kw-pill { background: var(--card); border: 1px solid var(--border); border-radius: 100px; padding: 4px 14px; font-size: 12px; }
+
+  .refine-section { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 8px; }
+  .refine-row { display: flex; gap: 10px; }
+  .refine-input {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 14px; outline: none;
+  }
+  .refine-input:focus { border-color: var(--accent); }
+  .refine-input::placeholder { color: var(--muted); }
+
+  .export-bar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
+    align-items: center;
+  }
+  .export-label { font-size: 12px; color: var(--muted); margin-right: 4px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--success); color: #052015; border-radius: 100px;
+    padding: 10px 22px; font-size: 14px; font-weight: 500;
+    transition: transform .3s ease; z-index: 9999; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--danger); color: #1A0000; }
+
+  /* ─── ADMIN PANEL ─── */
+  .admin-panel { display: none; }
+  .admin-panel.open { display: block; }
+  .admin-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    backdrop-filter: blur(4px); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .admin-modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 460px; padding: 36px;
+    animation: fadeUp .3s ease;
+  }
+  .admin-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .admin-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+  .api-key-input-row { display: flex; gap: 8px; }
+  .api-status { margin-top: 12px; font-size: 13px; height: 18px; }
+  .api-status.ok { color: var(--success); }
+  .api-status.err { color: var(--danger); }
+  .admin-footer { display: flex; gap: 10px; margin-top: 28px; }
+  .key-hint {
+    font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6;
+    padding: 10px 14px; background: var(--card); border-radius: 8px; border: 1px solid var(--border);
+  }
+  .key-hint a { color: var(--accent); text-decoration: none; }
+  .key-hint a:hover { text-decoration: underline; }
+
+  /* ─── VIEWS ─── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .content-area { padding: 28px 20px; }
+    .brand-pillars { grid-template-columns: 1fr; }
+    .step-title { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo-mark">✦</div>
+  <span class="logo-text">BrandSelf</span>
+  <div class="header-spacer"></div>
+  <nav class="header-nav">
+    <button class="nav-btn active" onclick="switchView('builder')" id="nav-builder">Builder</button>
+    <button class="nav-btn" onclick="openAdmin()" id="nav-admin">⚙ Settings</button>
+  </nav>
+</header>
+
+<!-- ADMIN MODAL -->
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-overlay" onclick="closeAdmin(event)">
+    <div class="admin-modal" onclick="event.stopPropagation()">
+      <div class="admin-title">API Settings</div>
+      <div class="admin-sub">Enter your Anthropic API key to power the AI brand generation. Your key is stored only in this browser session.</div>
+      <label class="field-label">Anthropic API Key</label>
+      <div class="api-key-input-row">
+        <input class="field" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" style="flex:1">
+        <button class="btn btn-ghost btn-sm" onclick="toggleKeyVis()" id="toggleVis" title="Show/hide">👁</button>
+      </div>
+      <div class="api-status" id="apiStatus"></div>
+      <div class="key-hint">
+        Get your key at <a href="https://console.anthropic.com/account/keys" target="_blank">console.anthropic.com</a>. Keys start with <code style="background:var(--card);padding:1px 5px;border-radius:4px">sk-ant-</code>.
+        Your key never leaves your browser.
+      </div>
+      <div class="admin-footer">
+        <button class="btn btn-primary" onclick="saveApiKey()">Save Key</button>
+        <button class="btn btn-ghost" onclick="clearApiKey()">Clear Key</button>
+        <button class="btn btn-ghost" style="margin-left:auto" onclick="closeAdmin()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <nav class="step-nav" id="stepNav">
+      <div class="step-item active" data-step="0" onclick="goStep(0)"><span class="step-icon">◎</span> Role</div>
+      <div class="step-item" data-step="1" onclick="goStep(1)"><span class="step-icon">◈</span> Values</div>
+      <div class="step-item" data-step="2" onclick="goStep(2)"><span class="step-icon">◉</span> Audience</div>
+      <div class="step-item" data-step="3" onclick="goStep(3)"><span class="step-icon">◆</span> Strengths</div>
+      <div class="step-item" data-step="4" onclick="goStep(4)"><span class="step-icon">◇</span> Mission</div>
+      <div class="step-item" data-step="5" onclick="goStep(5)"><span class="step-icon">★</span> Your Brand</div>
+    </nav>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content-area" id="contentArea">
+
+    <!-- PROGRESS -->
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+    <!-- STEP 0: ROLE -->
+    <div class="view active" id="view-0">
+      <div class="step-eyebrow">Step 1 of 5</div>
+      <h2 class="step-title">What do you do,<br>and who are you?</h2>
+      <p class="step-desc">Start with the basics. Your title and bio give the AI its foundation.</p>
+      <div class="field-group">
+        <label class="field-label">Your Title / Role</label>
+        <input class="field" type="text" id="f-title" placeholder="e.g. VP of Product at a SaaS startup">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Brief Bio (2–3 sentences)</label>
+        <textarea class="field" id="f-bio" rows="4" placeholder="e.g. I've spent 12 years building products at the intersection of design and data. Before tech, I was a musician — which is why I obsess over rhythm in user experience."></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Industry / Field</label>
+        <input class="field" type="text" id="f-industry" placeholder="e.g. Leadership, Technology, Healthcare, Finance...">
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="nextStep(0)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: VALUES -->
+    <div class="view" id="view-1">
+      <div class="step-eyebrow">Step 2 of 5</div>
+      <h2 class="step-title">What do you<br>stand for?</h2>
+      <p class="step-desc">Choose up to 5 values that feel non-negotiable — they become the backbone of your brand.</p>
+      <p class="chip-hint" id="values-hint">Select up to 5 · 0 selected</p>
+      <div class="chips-grid" id="values-chips"></div>
+      <div class="field-group">
+        <label class="field-label">Add a custom value</label>
+        <input class="field" type="text" id="f-custom-value" placeholder="Something not on the list — press Enter">
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="nextStep(1)">Continue →</button>
+        <button class="btn btn-ghost" onclick="prevStep(1)">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: AUDIENCE -->
+    <div class="view" id="view-2">
+      <div class="step-eyebrow">Step 3 of 5</div>
+      <h2 class="step-title">Who are you<br>talking to?</h2>
+      <p class="step-desc">A strong brand speaks to a specific person. Get clear on who yours is for.</p>
+      <div class="field-group">
+        <label class="field-label">Primary Audience</label>
+        <input class="field" type="text" id="f-audience" placeholder="e.g. Aspiring product managers, early-stage founders, senior executives...">
+      </div>
+      <div class="field-group">
+        <label class="field-label">What problem do you solve for them?</label>
+        <textarea class="field" id="f-problem" rows="3" placeholder="e.g. They're technically brilliant but struggle to communicate vision. I help them find their voice."></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">What change do you create in their lives?</label>
+        <textarea class="field" id="f-change" rows="3" placeholder="e.g. I want them to lead with confidence — not borrowed frameworks, but genuine authority."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="nextStep(2)">Continue →</button>
+        <button class="btn btn-ghost" onclick="prevStep(2)">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: STRENGTHS -->
+    <div class="view" id="view-3">
+      <div class="step-eyebrow">Step 4 of 5</div>
+      <h2 class="step-title">What are you<br>best at?</h2>
+      <p class="step-desc">Pick up to 4 strengths — the things people call you for, what you do effortlessly.</p>
+      <p class="chip-hint" id="strengths-hint">Select up to 4 · 0 selected</p>
+      <div class="chips-grid" id="strengths-chips"></div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="nextStep(3)">Continue →</button>
+        <button class="btn btn-ghost" onclick="prevStep(3)">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: MISSION -->
+    <div class="view" id="view-4">
+      <div class="step-eyebrow">Step 5 of 5</div>
+      <h2 class="step-title">What's your<br>bigger why?</h2>
+      <p class="step-desc">This is the "why" behind everything. It doesn't have to be polished — just honest.</p>
+      <div class="field-group">
+        <label class="field-label">Your mission in your own words</label>
+        <textarea class="field" id="f-mission" rows="4" placeholder="e.g. I want to prove that you can build wildly successful companies without sacrificing your values or your people."></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Anything else to reflect in your brand?</label>
+        <textarea class="field" id="f-extra" rows="3" placeholder="Unique backstory, unconventional path, a phrase you always use..."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="generateBtn" onclick="generateBrand()">✦ Build My Brand</button>
+        <button class="btn btn-ghost" onclick="prevStep(4)">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 5: RESULT -->
+    <div class="view" id="view-5">
+      <div class="step-eyebrow">Your Personal Brand</div>
+      <h2 class="step-title">Here's who<br>you are.</h2>
+
+      <!-- EXPORT BAR -->
+      <div class="export-bar">
+        <span class="export-label">Export</span>
+        <button class="btn btn-gold btn-sm" onclick="exportPDF()">⬇ PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportHTML()">⬇ Rich HTML</button>
+        <button class="btn btn-ghost btn-sm" onclick="copyStatement()">⎘ Copy Statement</button>
+        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="resetAll()">↺ Start over</button>
+      </div>
+
+      <!-- STATEMENT -->
+      <div class="brand-statement-card" id="result-statement-card">
+        <p class="brand-statement-text" id="result-statement"></p>
+        <div class="copy-row">
+          <button class="btn btn-ghost btn-sm" onclick="copyStatement()" id="copyBtn">⎘ Copy</button>
+        </div>
+      </div>
+
+      <!-- HEADLINES -->
+      <div class="headlines-card">
+        <div class="headlines-label">★ LinkedIn / Bio Headlines — click any to copy</div>
+        <div id="result-headlines"></div>
+      </div>
+
+      <!-- PILLARS -->
+      <div class="brand-pillars" id="result-pillars"></div>
+
+      <!-- KEYWORDS -->
+      <div class="keywords-row" id="result-keywords"></div>
+
+      <div class="divider"></div>
+
+      <!-- REFINE -->
+      <div class="refine-section">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Refine your brand — tell the AI what to change</p>
+        <div class="refine-row">
+          <input class="refine-input" type="text" id="refineInput" placeholder="e.g. 'Make it bolder' · 'Add more warmth' · 'More specific to healthcare'">
+          <button class="btn btn-primary" onclick="refineBrand()" id="refineBtn">Refine</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="view" id="view-loading">
+      <div class="ai-loading">
+        <div class="pulse-ring">✦</div>
+        <p class="loading-title">Crafting your brand identity…</p>
+        <p class="loading-sub">Synthesising values, strengths & mission</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const state = {
+  step: 0,
+  values: [],
+  strengths: [],
+  result: null,
+  apiKey: sessionStorage.getItem('bs_api_key') || '',
+};
+
+const VALUES_LIST = [
+  'Integrity','Innovation','Empathy','Resilience','Authenticity',
+  'Excellence','Courage','Collaboration','Impact','Growth',
+  'Curiosity','Service','Transparency','Inclusion','Sustainability',
+];
+const STRENGTHS_LIST = [
+  'Strategic thinking','Storytelling','Team building','Problem solving',
+  'Creative vision','Data analysis','Communication','Execution',
+  'Relationship building','Systems design','Mentorship','Influence',
+];
+
+// ─── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  buildChips('values-chips', VALUES_LIST, 'values', 5, 'values-hint', 'values');
+  buildChips('strengths-chips', STRENGTHS_LIST, 'strengths', 4, 'strengths-hint', 'strengths');
+
+  document.getElementById('f-custom-value').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const v = e.target.value.trim();
+      if (!v) return;
+      if (state.values.length >= 5) { showToast('Max 5 values selected', true); return; }
+      if (!state.values.includes(v)) {
+        state.values.push(v);
+        const c = createChip(v, 'values', 5, 'values-hint', 'values');
+        document.getElementById('values-chips').appendChild(c);
+        c.classList.add('selected');
+        updateHint('values-hint', state.values.length, 5, 'values');
+      }
+      e.target.value = '';
+    }
+  });
+
+  if (state.apiKey) {
+    document.getElementById('apiKeyInput').value = state.apiKey;
+    document.getElementById('apiStatus').textContent = '✓ API key loaded';
+    document.getElementById('apiStatus').className = 'api-status ok';
+  }
+});
+
+// ─── CHIPS ────────────────────────────────────────────────
+function buildChips(containerId, list, stateKey, max, hintId, label) {
+  const container = document.getElementById(containerId);
+  list.forEach(item => {
+    container.appendChild(createChip(item, stateKey, max, hintId, label));
+  });
+}
+
+function createChip(value, stateKey, max, hintId, label) {
+  const btn = document.createElement('button');
+  btn.className = 'chip';
+  btn.textContent = value;
+  btn.onclick = () => {
+    const arr = state[stateKey];
+    if (arr.includes(value)) {
+      state[stateKey] = arr.filter(x => x !== value);
+      btn.classList.remove('selected');
+    } else if (arr.length < max) {
+      state[stateKey].push(value);
+      btn.classList.add('selected');
+    } else {
+      showToast(`Max ${max} ${label} selected`, true);
+    }
+    updateHint(hintId, state[stateKey].length, max, label);
+  };
+  return btn;
+}
+
+function updateHint(hintId, count, max, label) {
+  document.getElementById(hintId).textContent = `Select up to ${max} · ${count} selected`;
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+}
+
+function goStep(n) {
+  if (n > state.step && n < 5) return; // can't jump ahead unless done
+  if (state.result && n === 5) { showView(5); return; }
+  state.step = n;
+  showView(n);
+  updateSidebar();
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+function nextStep(from) {
+  // Validation
+  if (from === 0) {
+    if (!v('f-title') || !v('f-bio')) { showToast('Please fill in your role and bio', true); return; }
+  }
+  if (from === 1 && state.values.length === 0) { showToast('Select at least one value', true); return; }
+  if (from === 2 && !v('f-audience')) { showToast('Tell us who your audience is', true); return; }
+  if (from === 3 && state.strengths.length === 0) { showToast('Select at least one strength', true); return; }
+
+  state.step = from + 1;
+  showView(state.step);
+  updateSidebar();
+  updateProgress();
+  document.getElementById('contentArea').scrollTop = 0;
+}
+
+function prevStep(from) {
+  state.step = from - 1;
+  showView(state.step);
+  updateSidebar();
+  updateProgress();
+}
+
+function updateSidebar() {
+  document.querySelectorAll('.step-item').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.remove('active', 'done');
+    if (s === state.step && !state.result) el.classList.add('active');
+    else if (s < state.step || state.result) el.classList.add('done');
+  });
+  if (state.result) document.querySelector('[data-step="5"]').classList.add('active');
+}
+
+function updateProgress() {
+  const pct = state.result ? 100 : (state.step / 5) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+
+// ─── API KEY ADMIN ────────────────────────────────────────
+function openAdmin() {
+  document.getElementById('adminPanel').classList.add('open');
+}
+function closeAdmin(e) {
+  if (!e || e.target.id === 'adminPanel' || e.target.closest('.admin-overlay') === e.target) {
+    document.getElementById('adminPanel').classList.remove('open');
+  }
+}
+function toggleKeyVis() {
+  const inp = document.getElementById('apiKeyInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    document.getElementById('apiStatus').textContent = '✗ Key should start with sk-ant-';
+    document.getElementById('apiStatus').className = 'api-status err';
+    return;
+  }
+  state.apiKey = key;
+  sessionStorage.setItem('bs_api_key', key);
+  document.getElementById('apiStatus').textContent = '✓ Key saved for this session';
+  document.getElementById('apiStatus').className = 'api-status ok';
+  showToast('API key saved');
+}
+function clearApiKey() {
+  state.apiKey = '';
+  sessionStorage.removeItem('bs_api_key');
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('apiStatus').textContent = 'Key cleared';
+  document.getElementById('apiStatus').className = 'api-status';
+  showToast('API key cleared');
+}
+
+// ─── GENERATE ─────────────────────────────────────────────
+async function generateBrand(refinement) {
+  if (!v('f-mission') && !refinement) { showToast('Please write your mission first', true); return; }
+  if (!state.apiKey) {
+    showToast('Add your API key in Settings first', true);
+    openAdmin();
+    return;
+  }
+
+  showView('loading');
+  document.getElementById('progressFill').style.width = '90%';
+
+  const prompt = buildPrompt(refinement);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'API error ' + res.status);
+    }
+
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    state.result = JSON.parse(clean);
+    renderResult();
+    state.step = 5;
+    updateSidebar();
+    updateProgress();
+    showView(5);
+  } catch (e) {
+    showToast('Error: ' + e.message, true);
+    showView(state.step < 5 ? state.step : 4);
+    document.getElementById('progressFill').style.width = (state.step / 5 * 100) + '%';
+  }
+}
+
+function buildPrompt(refinement) {
+  return `You are a personal branding expert. Based on the following details, generate a compelling personal brand package.
+
+PERSON'S DETAILS:
+- Title/Role: ${v('f-title')}
+- Bio: ${v('f-bio')}
+- Industry: ${v('f-industry') || 'Not specified'}
+- Core Values: ${state.values.join(', ')}
+- Primary Audience: ${v('f-audience')}
+- Problem they solve: ${v('f-problem') || 'Not specified'}
+- Change they create: ${v('f-change') || 'Not specified'}
+- Key Strengths: ${state.strengths.join(', ')}
+- Mission: ${v('f-mission')}
+- Additional context: ${v('f-extra') || 'None'}
+${refinement ? `\nREFINEMENT REQUEST: ${refinement}\nRevise accordingly.` : ''}
+
+Respond ONLY with a valid JSON object (no markdown, no backticks, no preamble):
+{
+  "statement": "2-3 sentence personal brand statement. Human, specific, memorable. No clichés.",
+  "headline": ["LinkedIn headline option 1 (max 10 words)", "LinkedIn headline option 2 (max 10 words)", "LinkedIn headline option 3 (max 10 words)"],
+  "pillars": [
+    {"label": "WHAT I DO", "text": "1-2 sentence description of their work"},
+    {"label": "WHO I SERVE", "text": "1-2 sentence description of their audience and impact"},
+    {"label": "HOW I DO IT", "text": "1-2 sentence description of their unique approach"},
+    {"label": "WHY IT MATTERS", "text": "1-2 sentence description of the bigger mission"}
+  ],
+  "keywords": ["keyword1", "keyword2", "keyword3", "keyword4", "keyword5"]
+}`;
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────
+function renderResult() {
+  const r = state.result;
+  document.getElementById('result-statement').textContent = r.statement || '';
+
+  const hl = document.getElementById('result-headlines');
+  hl.innerHTML = '';
+  (r.headline || []).forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'headline-opt';
+    d.innerHTML = `<span>${h}</span><span style="font-size:11px;color:var(--muted)">click to copy</span>`;
+    d.onclick = () => { navigator.clipboard.writeText(h); showToast('Headline copied'); };
+    hl.appendChild(d);
+  });
+
+  const pillars = document.getElementById('result-pillars');
+  pillars.innerHTML = '';
+  (r.pillars || []).forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'pillar-card';
+    d.innerHTML = `<div class="pillar-label">${p.label}</div><div class="pillar-text">${p.text}</div>`;
+    pillars.appendChild(d);
+  });
+
+  const kw = document.getElementById('result-keywords');
+  kw.innerHTML = '<span class="kw-label">Keywords</span>';
+  (r.keywords || []).forEach(k => {
+    const s = document.createElement('span');
+    s.className = 'kw-pill';
+    s.textContent = k;
+    kw.appendChild(s);
+  });
+}
+
+// ─── REFINE ───────────────────────────────────────────────
+async function refineBrand() {
+  const feedback = document.getElementById('refineInput').value.trim();
+  if (!feedback) return;
+  document.getElementById('refineBtn').textContent = '…';
+  document.getElementById('refineBtn').disabled = true;
+  await generateBrand(feedback);
+  document.getElementById('refineInput').value = '';
+  document.getElementById('refineBtn').textContent = 'Refine';
+  document.getElementById('refineBtn').disabled = false;
+}
+
+// ─── RESET ────────────────────────────────────────────────
+function resetAll() {
+  state.result = null;
+  state.step = 0;
+  state.values = [];
+  state.strengths = [];
+  document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.field').forEach(f => { if (f.id !== 'apiKeyInput') f.value = ''; });
+  updateHint('values-hint', 0, 5, 'values');
+  updateHint('strengths-hint', 0, 4, 'strengths');
+  showView(0);
+  updateSidebar();
+  updateProgress();
+}
+
+// ─── COPY ─────────────────────────────────────────────────
+function copyStatement() {
+  const text = state.result?.statement || '';
+  navigator.clipboard.writeText(text);
+  showToast('Brand statement copied');
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, error) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (error ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2600);
+}
+
+// ─── SWITCH VIEW (for nav-builder button) ─────────────────
+function switchView(v) {
+  if (v === 'builder') {
+    if (state.result) goStep(5);
+    else goStep(state.step);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// EXPORT — PDF
+// ─────────────────────────────────────────────────────────
+async function exportPDF() {
+  if (!state.result) return;
+  const r = state.result;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const W = 210; const M = 18; const CW = W - M * 2;
+  let y = 0;
+
+  // helpers
+  const hex2rgb = h => { const n=parseInt(h.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; };
+  const setFont = (style, size) => { doc.setFont('helvetica', style); doc.setFontSize(size); };
+  const setColor = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setTextColor(r,g,b); };
+  const setFill  = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setFillColor(r,g,b); };
+  const setDraw  = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setDrawColor(r,g,b); };
+
+  // page check
+  const checkPage = (need=10) => {
+    if (y + need > 272) { doc.addPage(); y = 18; }
+  };
+
+  // ── COVER HEADER
+  setFill('#0A0A0F');
+  doc.rect(0, 0, 210, 52, 'F');
+  setFill('#7C5CFC');
+  doc.rect(0, 0, 4, 52, 'F');
+
+  // logo text
+  setFont('bold', 20);
+  setColor('#FFFFFF');
+  doc.text('BrandSelf', M, 20);
+  setFont('normal', 9);
+  setColor('#7A7594');
+  doc.text('AI PERSONAL BRAND BUILDER', M, 27);
+
+  // name & role
+  const name = v('f-title') || 'Your Brand';
+  setFont('bold', 14);
+  setColor('#EEEAF8');
+  doc.text(name, M, 40);
+  if (v('f-industry')) {
+    setFont('normal', 10);
+    setColor('#7A7594');
+    doc.text(v('f-industry'), M, 47);
+  }
+
+  y = 66;
+
+  // ── BRAND STATEMENT BOX
+  setFill('#1C1244');
+  setDraw('#7C5CFC');
+  doc.setLineWidth(0.5);
+
+  const stLines = doc.splitTextToSize(r.statement, CW - 14);
+  const stH = stLines.length * 6.5 + 16;
+  doc.roundedRect(M, y, CW, stH, 3, 3, 'FD');
+
+  setFont('normal', 9);
+  setColor('#7C5CFC');
+  doc.text('YOUR BRAND STATEMENT', M + 7, y + 8);
+
+  setFont('bolditalic', 11);
+  setColor('#EEEAF8');
+  doc.text(stLines, M + 7, y + 15);
+  y += stH + 10;
+
+  // ── PILLARS
+  checkPage(50);
+  setFont('bold', 10);
+  setColor('#7A7594');
+  doc.text('BRAND PILLARS', M, y);
+  y += 6;
+
+  setDraw('#26263A');
+  doc.setLineWidth(0.3);
+  const pW = (CW - 8) / 2; const pH = 32;
+
+  (r.pillars || []).forEach((p, i) => {
+    const col = i % 2; const row = Math.floor(i / 2);
+    const px = M + col * (pW + 8);
+    const py = y + row * (pH + 4);
+    if (col === 0) checkPage(pH + 8);
+
+    setFill('#18181F');
+    doc.roundedRect(px, py, pW, pH, 2, 2, 'FD');
+
+    setFont('bold', 8);
+    setColor('#7C5CFC');
+    doc.text(p.label, px + 5, py + 8);
+
+    setFont('normal', 9);
+    setColor('#EEEAF8');
+    const pLines = doc.splitTextToSize(p.text, pW - 10);
+    doc.text(pLines.slice(0,3), px + 5, py + 15);
+  });
+
+  y += Math.ceil((r.pillars||[]).length / 2) * (pH + 4) + 8;
+
+  // ── HEADLINES
+  checkPage(50);
+  setFont('bold', 10);
+  setColor('#7A7594');
+  doc.text('HEADLINE OPTIONS', M, y);
+  y += 6;
+
+  (r.headline || []).forEach(h => {
+    checkPage(12);
+    setFill('#18181F');
+    setDraw('#26263A');
+    doc.setLineWidth(0.3);
+    doc.roundedRect(M, y, CW, 10, 2, 2, 'FD');
+    setFont('normal', 10);
+    setColor('#EEEAF8');
+    doc.text('  ' + h, M + 4, y + 6.5);
+    y += 13;
+  });
+
+  // ── KEYWORDS
+  checkPage(20);
+  y += 2;
+  setFont('bold', 10);
+  setColor('#7A7594');
+  doc.text('KEYWORDS', M, y);
+  y += 7;
+  setFont('normal', 9);
+  setColor('#EEEAF8');
+  const kwText = (r.keywords || []).join('  ·  ');
+  doc.text(kwText, M, y);
+  y += 12;
+
+  // ── FOOTER
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    setFont('normal', 8);
+    setColor('#3A3A55');
+    doc.text('Generated by BrandSelf · brandself.ai', M, 287);
+    doc.text(`Page ${i} of ${pages}`, W - M, 287, { align: 'right' });
+  }
+
+  doc.save('BrandSelf-' + (v('f-title') || 'Brand').replace(/[^a-z0-9]/gi,'_') + '.pdf');
+  showToast('PDF downloaded');
+}
+
+// ─────────────────────────────────────────────────────────
+// EXPORT — RICH HTML
+// ─────────────────────────────────────────────────────────
+function exportHTML() {
+  if (!state.result) return;
+  const r = state.result;
+  const name = v('f-title') || 'My Brand';
+  const industry = v('f-industry') || '';
+  const date = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+  const pillarsHTML = (r.pillars || []).map(p => `
+    <div class="pillar">
+      <div class="pillar-label">${p.label}</div>
+      <div class="pillar-text">${p.text}</div>
+    </div>`).join('');
+
+  const headlinesHTML = (r.headline || []).map(h => `<div class="hl">${h}</div>`).join('');
+  const keywordsHTML = (r.keywords || []).map(k => `<span class="kw">${k}</span>`).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Brand — ${name}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:#09090F;color:#EEEAF8;font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .page{max-width:860px;margin:0 auto;padding:60px 40px}
+
+  /* COVER */
+  .cover{background:linear-gradient(135deg,#1C1244 0%,#09090F 100%);border:1px solid #7C5CFC;border-radius:20px;padding:52px;margin-bottom:48px;position:relative;overflow:hidden}
+  .cover::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:radial-gradient(circle,rgba(124,92,252,.25) 0%,transparent 70%)}
+  .cover-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7C5CFC;margin-bottom:16px}
+  .cover-name{font-family:'Syne',sans-serif;font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:8px}
+  .cover-role{font-size:16px;color:#7A7594;margin-bottom:36px}
+  .cover-statement{font-family:'Syne',sans-serif;font-size:22px;font-weight:600;line-height:1.65;letter-spacing:-.2px;border-left:3px solid #7C5CFC;padding-left:24px}
+  .cover-date{font-size:12px;color:#3A3A55;margin-top:36px}
+
+  /* SECTIONS */
+  .section{margin-bottom:48px}
+  .section-label{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7A7594;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid #26263A}
+
+  /* PILLARS */
+  .pillars-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pillar{background:#18181F;border:1px solid #26263A;border-radius:12px;padding:24px}
+  .pillar-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#7C5CFC;margin-bottom:10px}
+  .pillar-text{font-size:15px;line-height:1.6;color:#EEEAF8}
+
+  /* HEADLINES */
+  .hl{background:#18181F;border:1px solid #26263A;border-radius:8px;padding:14px 18px;font-size:15px;margin-bottom:10px}
+
+  /* KEYWORDS */
+  .keywords{display:flex;flex-wrap:wrap;gap:10px}
+  .kw{background:#18181F;border:1px solid #26263A;border-radius:100px;padding:6px 16px;font-size:13px}
+
+  /* FOOTER */
+  .footer{margin-top:60px;padding-top:24px;border-top:1px solid #26263A;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#3A3A55}
+  .footer-logo{font-family:'Syne',sans-serif;font-weight:700;color:#7C5CFC}
+
+  @media(max-width:600px){
+    .page{padding:32px 20px}
+    .pillars-grid{grid-template-columns:1fr}
+    .cover-name{font-size:30px}
+  }
+  @media print{
+    body{background:#fff;color:#000}
+    .cover{background:#f5f5ff;border-color:#7C5CFC}
+    .cover-statement{border-color:#7C5CFC}
+    .pillar,.hl,.kw{background:#f9f9f9;border-color:#ddd}
+    .cover-eyebrow,.pillar-label,.section-label{color:#5a3fd0}
+    .cover-name{color:#000}
+    .footer{border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="cover">
+    <div class="cover-eyebrow">Personal Brand Identity</div>
+    <div class="cover-name">${name}</div>
+    ${industry ? `<div class="cover-role">${industry}</div>` : ''}
+    <div class="cover-statement">${r.statement || ''}</div>
+    <div class="cover-date">Generated ${date} · BrandSelf</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Brand Pillars</div>
+    <div class="pillars-grid">${pillarsHTML}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">LinkedIn &amp; Bio Headlines</div>
+    ${headlinesHTML}
+  </div>
+
+  <div class="section">
+    <div class="section-label">Brand Keywords</div>
+    <div class="keywords">${keywordsHTML}</div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-logo">BrandSelf</div>
+    <div>Powered by Claude AI · ${date}</div>
+  </div>
+</div>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'BrandSelf-' + (v('f-title') || 'Brand').replace(/[^a-z0-9]/gi,'_') + '.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('HTML exported');
+}
+</script>
+</body>
+</html>`;
